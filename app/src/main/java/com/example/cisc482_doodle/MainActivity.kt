@@ -27,6 +27,18 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.graphics.Color
 
+//Canvas
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.runtime.mutableStateListOf
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 
@@ -47,12 +59,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+data class CanvasArt(
+    val points: List<Offset>,
+    val color: Color,
+    val width: Float
+)
+
 @Composable
 fun ToolBar(modifier: Modifier = Modifier) {
     var message by remember { mutableStateOf("Soffie's Doodles!\n") }
     var colorMenuExpanded by remember { mutableStateOf(false) }
     var brushColor by remember { mutableStateOf(Color.Black) }
     var brushSize by remember { mutableIntStateOf(5) }
+    val currentPoints = remember { mutableStateListOf<Offset>() }
+    val strokes = remember { mutableStateListOf<CanvasArt>() }
 
     Column(modifier = modifier) {
         Text(text = message)
@@ -129,10 +149,79 @@ fun ToolBar(modifier: Modifier = Modifier) {
 
         Button(
             onClick = {
-                message = "Ready to draw!"
+                strokes.clear()
+                currentPoints.clear()
             }
         ) {
             Text("Clear Canvas")
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(400.dp)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { offset ->
+                            currentPoints.clear()
+                            currentPoints.add(offset)
+                        },
+                        onDrag = { change, dragAmount ->
+                            val x = change.position.x.coerceIn(0f, size.width.toFloat())
+                            val y = change.position.y.coerceIn(0f, size.height.toFloat())
+
+                            currentPoints.add(Offset(x, y))
+                        },
+                        onDragEnd = {
+                            strokes.add(
+                                CanvasArt(
+                                    points = currentPoints.toList(),
+                                    color = brushColor,
+                                    width = brushSize.toFloat()
+                                )
+                            )
+                            currentPoints.clear()
+                        }
+                    )
+                }
+        ) {
+            drawRect(Color.White)
+
+// Draw completed strokes
+            for (stroke in strokes) {
+                if (stroke.points.size > 1) {
+                    val drawingPath = Path().apply {
+                        moveTo(stroke.points[0].x, stroke.points[0].y)
+
+                        for (point in stroke.points.drop(1)) {
+                            lineTo(point.x, point.y)
+                        }
+                    }
+
+                    drawPath(
+                        path = drawingPath,
+                        color = stroke.color,
+                        style = Stroke(width = stroke.width.dp.toPx())
+                    )
+                }
+            }
+
+// Draw the stroke currently in progress
+            if (currentPoints.size > 1) {
+                val drawingPath = Path().apply {
+                    moveTo(currentPoints[0].x, currentPoints[0].y)
+
+                    for (point in currentPoints.drop(1)) {
+                        lineTo(point.x, point.y)
+                    }
+                }
+
+                drawPath(
+                    path = drawingPath,
+                    color = brushColor,
+                    style = Stroke(width = brushSize.dp.toPx())
+                )
+            }
         }
     }
 }
