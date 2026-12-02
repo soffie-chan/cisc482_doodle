@@ -67,15 +67,25 @@ data class CanvasArt(
 
 @Composable
 fun ToolBar(modifier: Modifier = Modifier) {
-    var message by remember { mutableStateOf("Soffie's Doodles!\n") }
-    var colorMenuExpanded by remember { mutableStateOf(false) }
-    var brushColor by remember { mutableStateOf(Color.Black) }
-    var brushSize by remember { mutableIntStateOf(5) }
-    val currentPoints = remember { mutableStateListOf<Offset>() }
-    val strokes = remember { mutableStateListOf<CanvasArt>() }
+    var colorMenuExpanded by remember { mutableStateOf(false) } //Dropdown
+    var brushColor by remember { mutableStateOf(Color.Black) } //Brush Color
+    var brushSize by remember { mutableIntStateOf(5) } //Brush Size
+    val currentPoints = remember { mutableStateListOf<Offset>() } //Current stroke
+    val strokes = remember { mutableStateListOf<CanvasArt>() } //Stuff on the canvas
+    var isErasing by remember { mutableStateOf(false) }
+
+    Button(
+        onClick = {
+            isErasing = !isErasing
+        }
+    ) {
+        Text(
+            if (isErasing) "Switch to Draw"
+            else "Switch to Eraser"
+        )
+    }
 
     Column(modifier = modifier) {
-        Text(text = message)
         Text(text = "Brush Size: $brushSize")
 
         Row {
@@ -176,7 +186,7 @@ fun ToolBar(modifier: Modifier = Modifier) {
                             strokes.add(
                                 CanvasArt(
                                     points = currentPoints.toList(),
-                                    color = brushColor,
+                                    color = if (isErasing) Color.White else brushColor,
                                     width = brushSize.toFloat()
                                 )
                             )
@@ -187,7 +197,7 @@ fun ToolBar(modifier: Modifier = Modifier) {
         ) {
             drawRect(Color.White)
 
-// Draw completed strokes
+// Draw completed strokes - this is the stuff on the Canvas
             for (stroke in strokes) {
                 if (stroke.points.size > 1) {
                     val drawingPath = Path().apply {
@@ -206,7 +216,7 @@ fun ToolBar(modifier: Modifier = Modifier) {
                 }
             }
 
-// Draw the stroke currently in progress
+// Draw the stroke currently in progress - the stuff that appears as you draw
             if (currentPoints.size > 1) {
                 val drawingPath = Path().apply {
                     moveTo(currentPoints[0].x, currentPoints[0].y)
@@ -218,7 +228,7 @@ fun ToolBar(modifier: Modifier = Modifier) {
 
                 drawPath(
                     path = drawingPath,
-                    color = brushColor,
+                    color = if (isErasing) Color.White else brushColor,
                     style = Stroke(width = brushSize.dp.toPx())
                 )
             }
